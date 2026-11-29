@@ -43,20 +43,31 @@ public class RentalService {
 
     @Transactional
     public ReservationResponse reserve(ReservationRequest request) throws NotFoundException{
-        Car car = carRepository.findById(request.carId())
-            .orElseThrow(() -> new NotFoundException());
+        checkIfTimeValid(request.startTime());
+        
+        List<Car> cars = carRepository.findByType(request.type());  
 
         Customer customer = customerRepository.findById(request.customerId())
-            .orElseThrow(() -> new NotFoundException());    
+            .orElseThrow(() -> new NotFoundException());
         
-        Reservation reservation = new Reservation(
-            customer,
-            car,
-            request.date(),
-            request.days()
-        );
-
-        return ReservationMapper.toResponseReservation(reservation);
+        for (Car car : cars) {
+            boolean isReserved = reservationRepository.existsByCarAndEndTimeAfterAndStarTimeBefore(
+                car,
+                request.startTime(),
+                request.startTime().plusDays(request.days())
+            );
+            if (!isReserved){
+                Reservation reservation = new Reservation(
+                    customer,
+                    car,
+                    request.startTime(),
+                    request.days()
+                );
+                reservationRepository.save(reservation);
+                return ReservationMapper.toResponseReservation(reservation);
+            }
+        }
+        throw new NoCarAvailableException();
     }
 
     @Transactional(readOnly = true)
@@ -66,16 +77,23 @@ public class RentalService {
         ArrayList<Car> availableCars = new ArrayList<>();
         // For each car check if there exists a reservation that has a (ENDTIME < startTime && endtime < STARTIME )
         for (Car car : cars) {
-            boolean isReserved = reservationRepository.existByCarAndEndTimeAfterAndStarTimeBefore(
+            boolean isReserved = reservationRepository.existsByCarAndEndTimeAfterAndStarTimeBefore(
                 car,
                 request.starTime(),
                 request.starTime().plusDays(request.days())
             );
-            if (isReserved){
+            if (!isReserved){
                 availableCars.add(car);
             }
         }
         return AvailableCarsResponse.of(request.type(), availableCars);
+    }
+
+    private void checkIfTimeValid(LocalDateTime time){
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (time.isBefore(now)){
+            throw new IllegalArgumentException("Reservation cannot start in the past");
+        }
     }
 
 }

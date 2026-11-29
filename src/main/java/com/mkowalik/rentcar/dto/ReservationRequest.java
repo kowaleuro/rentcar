@@ -1,12 +1,15 @@
 package com.mkowalik.rentcar.dto;
 
 import java.time.LocalDateTime;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
+
+import com.mkowalik.rentcar.model.CarType;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 public record ReservationRequest(    
-    @NotBlank Long customerId,
-    @NotBlank Long carId,
-    @NotBlank LocalDateTime date,
-    @Email int days)
+    @NotNull Long customerId,
+    @NotNull CarType type,
+    @NotNull LocalDateTime startTime,
+    @Positive int days)
 {}

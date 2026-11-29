@@ -6,6 +6,6 @@ public record ReservationResponse(
     Long id,
     Long customerId,
     Long carId,
-    LocalDateTime date,
+    LocalDateTime startTime,
     int days)
 {}
