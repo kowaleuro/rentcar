@@ -4,8 +4,8 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,25 +28,25 @@ public class RentalService {
     private final CarLockRegistry carLockRegistry;
     private final CarRepository carRepository;
     private final CustomerRepository customerRepository;
-    private final ReservationRepository reservationRepository;
     private final Clock clock;
+    private final RentalHandler rentalHandler;
     
     public RentalService(
         CarRepository carRepository,
         CustomerRepository customerRepository,
         ReservationRepository reservationRepository,
         Clock clock,
-        CarLockRegistry carLockRegistry
+        CarLockRegistry carLockRegistry,
+        RentalHandler rentalHandler
     ){
         this.carRepository = carRepository;
         this.customerRepository = customerRepository;
-        this.reservationRepository = reservationRepository;
         this.clock = clock;
         this.carLockRegistry = carLockRegistry;
+        this.rentalHandler = rentalHandler;
     }
 
-    @Transactional
-    public ReservationResponse reserve(ReservationRequest request) throws NotFoundException{
+    public ReservationResponse reserve(ReservationRequest request){
         checkIfTimeValid(request.startTime());
         
         List<Car> cars = carRepository.findByType(request.type());  
@@ -56,20 +56,20 @@ public class RentalService {
                 Customer.class.getSimpleName(), request.customerId()));
         
         for (Car car : cars) {
-            boolean isReserved = reservationRepository.existsByCarAndEndTimeAfterAndStarTimeBefore(
-                car,
-                request.startTime(),
-                request.startTime().plusDays(request.days())
-            );
-            if (!isReserved){
-                Reservation reservation = new Reservation(
+            if (!carLockRegistry.tryLock(car.getId())) continue;
+            try {
+                Optional<Reservation> reservation = rentalHandler.writeIfAvailable(
                     customer,
                     car,
                     request.startTime(),
                     request.days()
                 );
-                reservationRepository.save(reservation);
-                return ReservationMapper.toResponseReservation(reservation);
+                if (reservation.isPresent()){
+                    return ReservationMapper.toResponseReservation(reservation.get());
+                }
+                //if taken allow loop to try another car
+            } finally {
+                carLockRegistry.unlock(car.getId());
             }
         }
         throw new NoCarAvailableException();
@@ -82,11 +82,10 @@ public class RentalService {
         ArrayList<Car> availableCars = new ArrayList<>();
         // For each car check if there exists a reservation that has a (ENDTIME < startTime && endtime < STARTIME )
         for (Car car : cars) {
-            boolean isReserved = reservationRepository.existsByCarAndEndTimeAfterAndStarTimeBefore(
+            boolean isReserved = rentalHandler.isCarReserved(
                 car,
                 request.starTime(),
-                request.starTime().plusDays(request.days())
-            );
+                request.days());
             if (!isReserved){
                 availableCars.add(car);
             }
