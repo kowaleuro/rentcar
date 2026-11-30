@@ -14,16 +14,18 @@ import com.mkowalik.rentcar.dto.AvailableCarsResponse;
 import com.mkowalik.rentcar.dto.ReservationRequest;
 import com.mkowalik.rentcar.dto.ReservationResponse;
 import com.mkowalik.rentcar.model.Car;
-import com.mkowalik.rentcar.model.CarType;
 import com.mkowalik.rentcar.model.Customer;
 import com.mkowalik.rentcar.model.Reservation;
 import com.mkowalik.rentcar.repository.CarRepository;
 import com.mkowalik.rentcar.repository.CustomerRepository;
 import com.mkowalik.rentcar.repository.ReservationRepository;
+import com.mkowalik.rentcar.util.exceptions.NoCarAvailableException;
+import com.mkowalik.rentcar.util.exceptions.ObjectNotFoundException;
 import com.mkowalik.rentcar.maper.ReservationMapper;
 
 @Service
 public class RentalService {
+    private final CarLockRegistry carLockRegistry;
     private final CarRepository carRepository;
     private final CustomerRepository customerRepository;
     private final ReservationRepository reservationRepository;
@@ -33,12 +35,14 @@ public class RentalService {
         CarRepository carRepository,
         CustomerRepository customerRepository,
         ReservationRepository reservationRepository,
-        Clock clock
+        Clock clock,
+        CarLockRegistry carLockRegistry
     ){
         this.carRepository = carRepository;
         this.customerRepository = customerRepository;
         this.reservationRepository = reservationRepository;
         this.clock = clock;
+        this.carLockRegistry = carLockRegistry;
     }
 
     @Transactional
@@ -48,7 +52,8 @@ public class RentalService {
         List<Car> cars = carRepository.findByType(request.type());  
 
         Customer customer = customerRepository.findById(request.customerId())
-            .orElseThrow(() -> new NotFoundException());
+            .orElseThrow(() -> new ObjectNotFoundException(
+                Customer.class.getSimpleName(), request.customerId()));
         
         for (Car car : cars) {
             boolean isReserved = reservationRepository.existsByCarAndEndTimeAfterAndStarTimeBefore(
@@ -95,5 +100,4 @@ public class RentalService {
             throw new IllegalArgumentException("Reservation cannot start in the past");
         }
     }
-
 }
