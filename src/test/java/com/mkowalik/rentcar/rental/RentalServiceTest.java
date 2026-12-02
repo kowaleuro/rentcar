@@ -1,12 +1,12 @@
 package com.mkowalik.rentcar.rental;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
+import com.mkowalik.rentcar.dto.AvailableCarsRequest;
 import com.mkowalik.rentcar.dto.ReservationRequest;
 import com.mkowalik.rentcar.model.CarType;
 import com.mkowalik.rentcar.repository.ReservationRepository;
@@ -14,19 +14,14 @@ import com.mkowalik.rentcar.repository.ReservationRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.LocalDateTime;
+
 import com.mkowalik.rentcar.dto.ReservationResponse;
 import com.mkowalik.rentcar.util.exceptions.NoCarAvailableException;
 import com.mkowalik.rentcar.util.exceptions.ObjectNotFoundException;
 
 import static com.mkowalik.rentcar.rental.FixedClockTestConfig.NOW;
 
-/**
- * TODO step 4: service tests required by the PDF.
- *
- * Fleet from application.properties: SEDAN=3, SUV=2, VAN=1.
- * Seeded customers: ids 1 and 2.
- * "Now" is fixed at {@link FixedClockTestConfig#NOW}.
- */
 @SpringBootTest
 @Import(FixedClockTestConfig.class)
 class RentalServiceTest {
@@ -65,70 +60,138 @@ class RentalServiceTest {
     }
 
     @Test
-    @Disabled("TODO")
     void assignsDifferentCarsToOverlappingBookingsOfSameType() {
-        // given: two overlapping SEDAN bookings
-        // then: both succeed and got different car ids
+        ReservationRequest request = new ReservationRequest(1L, CarType.SEDAN, NOW.plusDays(1), 3);
+    
+        ReservationResponse first  = rentalService.reserve(request);
+        ReservationResponse second = rentalService.reserve(request);
+
+        assertThat(first.carId()).
+            isNotEqualTo(second.carId());
+        
+        assertThat(reservationRepository.count())
+            .isEqualTo(2);
     }
 
     // --- Overlap rules: a rental occupies [start, start + days) ---
 
     @Test
-    @Disabled("TODO")
     void rejectsOverlappingBookingWhenTypeIsFull() {
-        // given: the only VAN is booked NOW+1d for 3 days
-        // when: booking VAN starting NOW+2d (inside that period)
-        // then: NoCarAvailableException
+        ReservationRequest requestFirst = new ReservationRequest(1L, CarType.VAN, NOW.plusDays(1), 3);
+        ReservationRequest requestSecond = new ReservationRequest(1L, CarType.VAN, NOW.plusDays(3), 3);
+
+        // overlap and there is only one van (rental.fleet.capacity.van=1)
+        rentalService.reserve(requestFirst);
+        
+        assertThatThrownBy(() -> rentalService.reserve(requestSecond))
+            .isInstanceOf(NoCarAvailableException.class)
+            .hasMessage("No car is available");
+        
+        assertThat(reservationRepository.count())
+            .isEqualTo(1);
     }
 
     @Test
-    @Disabled("TODO")
     void allowsBackToBackBookingWhereEndEqualsStart() {
-        // given: the only VAN is booked NOW+1d for 3 days (ends NOW+4d)
-        // when: booking VAN starting exactly NOW+4d
-        // then: succeeds
+        ReservationRequest requestFirst = new ReservationRequest(1L, CarType.VAN, NOW.plusDays(1), 3);
+        ReservationRequest requestSecond = new ReservationRequest(1L, CarType.VAN, NOW.plusDays(4), 3);
+
+        // overlap and there is only one van (rental.fleet.capacity.van=1)
+            ReservationResponse first  = rentalService.reserve(requestFirst);
+        ReservationResponse second = rentalService.reserve(requestSecond);
+        
+        // If number of VANs modified remove!
+        assertThat(first.carId()).
+            isEqualTo(second.carId());
+        
+        assertThat(reservationRepository.count())
+            .isEqualTo(2);
     }
 
     @Test
-    @Disabled("TODO")
     void allowsSameCarInANonOverlappingPeriod() {
-        // given: the only VAN is booked in week 1
-        // when: booking VAN in week 3
-        // then: succeeds
+        ReservationRequest requestFirst = new ReservationRequest(1L, CarType.VAN, NOW.plusDays(1), 10);
+        ReservationRequest requestSecond = new ReservationRequest(1L, CarType.VAN, NOW.plusDays(15), 3);
+
+        // overlap and there is only one van (rental.fleet.capacity.van=1)
+        ReservationResponse first  = rentalService.reserve(requestFirst);
+        ReservationResponse second = rentalService.reserve(requestSecond);
+        
+        // If number of VANs modified remove!
+        assertThat(first.carId()).
+            isEqualTo(second.carId());
+        
+        assertThat(reservationRepository.count())
+            .isEqualTo(2);
     }
 
     // --- Start time validation (fixed clock) ---
 
     @Test
-    @Disabled("TODO")
     void rejectsReservationStartingInThePast() {
-        // when: start = NOW.minusMinutes(1)
-        // then: IllegalArgumentException
+        LocalDateTime sDateTime = NOW.minusDays(1);
+        ReservationRequest request = new ReservationRequest(1L, CarType.SEDAN, sDateTime, 3);
+        
+        assertThatThrownBy(() -> rentalService.reserve(request))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Reservation cannot start in the past");
     }
 
     @Test
-    @Disabled("TODO")
     void acceptsReservationStartingExactlyNow() {
-        // when: start = NOW
-        // then: succeeds
+        ReservationRequest request = new ReservationRequest(1L, CarType.SEDAN, NOW, 3);
+    
+        rentalService.reserve(request);
+
+        assertThat(reservationRepository.count())
+            .isEqualTo(1);
+        
     }
 
     // --- Customer ---
 
     @Test
-    @Disabled("TODO")
     void rejectsUnknownCustomer() {
-        // when: customerId = 999
-        // then: ObjectNotFoundException
+        ReservationRequest request = new ReservationRequest(99L, CarType.SEDAN, NOW, 3);
+    
+        assertThatThrownBy(() -> rentalService.reserve(request))
+            .isInstanceOf(ObjectNotFoundException.class)
+            .hasMessage("Object of class: Customer, with id: 99 couldn't be found");
+        
     }
 
     // --- Availability query ---
 
     @Test
-    @Disabled("TODO")
     void findAvailableCarByTypeExcludesBookedCars() {
         // given: one SUV booked for a period
         // when: asking for available SUVs in that period
         // then: exactly 1 car returned
+        ReservationRequest requestReservationRequest = new ReservationRequest(1L, CarType.SUV, NOW.plusDays(1), 10);
+
+        rentalService.reserve(requestReservationRequest);
+
+        AvailableCarsRequest requestAvailableCarsRequest = new AvailableCarsRequest(CarType.SUV, NOW.plusDays(2), 5);
+        
+
+        assertThat(rentalService.findAvailableCarByType(requestAvailableCarsRequest).cars().size())
+            .isEqualTo(1);
+            
+    }
+
+    @Test
+    void findAvailableCarByTypeAllCarsAreBooked() {
+        // given: one VAN booked for a period
+        // when: asking for available SUVs in that period
+        // then: empty list returned
+        ReservationRequest requestReservationRequest = new ReservationRequest(1L, CarType.VAN, NOW.plusDays(1), 10);
+
+        rentalService.reserve(requestReservationRequest);
+
+        AvailableCarsRequest requestAvailableCarsRequest = new AvailableCarsRequest(CarType.VAN, NOW.plusDays(2), 5);
+        
+
+        assertThat(rentalService.findAvailableCarByType(requestAvailableCarsRequest).cars().size())
+            .isEqualTo(0);
     }
 }
