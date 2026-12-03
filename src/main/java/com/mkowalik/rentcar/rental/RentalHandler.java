@@ -35,7 +35,7 @@ public class RentalHandler {
     }
 
     public  boolean isCarReserved(Car car, LocalDateTime start, int days){
-        return reservationRepository.existsByCarAndEndTimeAfterAndStarTimeBefore(
+        return reservationRepository.existsByCarAndEndTimeAfterAndStartTimeBefore(
                 car,
                 start,
                 start.plusDays(days)

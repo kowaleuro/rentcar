@@ -81,7 +81,7 @@ public class RentalService {
         List<Car> cars = carRepository.findByType(request.type());
 
         ArrayList<Car> availableCars = new ArrayList<>();
-        // For each car check if there exists a reservation that has a (ENDTIME < startTime && endtime < STARTIME )
+        // For each car check if there exists a reservation that has a (ENDTIME < startTime && endtime < STARTTIME )
         for (Car car : cars) {
             boolean isReserved = rentalHandler.isCarReserved(
                 car,

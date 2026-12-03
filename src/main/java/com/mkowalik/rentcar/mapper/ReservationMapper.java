@@ -11,7 +11,7 @@ public final class ReservationMapper {
             r.getId(),
             r.getCustomer().getId(),
             r.getCar().getId(),
-            r.getStarTime(),
+            r.getStartTime(),
             r.getDays()
         );
     }

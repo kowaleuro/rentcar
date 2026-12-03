@@ -13,5 +13,5 @@ import java.util.List;
 public interface ReservationRepository extends JpaRepository<Reservation, Long>{
     List<Reservation> findByCar(Car car);
     List<Reservation> findByCustomer(Customer customer);
-    boolean existsByCarAndEndTimeAfterAndStarTimeBefore(Car car, LocalDateTime start, LocalDateTime end);
+    boolean existsByCarAndEndTimeAfterAndStartTimeBefore(Car car, LocalDateTime start, LocalDateTime end);
 }

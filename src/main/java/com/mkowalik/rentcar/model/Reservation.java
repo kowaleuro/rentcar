@@ -23,7 +23,7 @@ public class Reservation {
     @JoinColumn(name = "car_id")
     private Car car;
 
-    private LocalDateTime starTime;
+    private LocalDateTime startTime;
 
     private int days;
 
@@ -34,7 +34,7 @@ public class Reservation {
     public Reservation(Customer customer, Car car, LocalDateTime startTime, int days){
         this.customer = customer;
         this.car = car;
-        this.starTime = startTime;
+        this.startTime = startTime;
         this.days = days;
         this.endTime = startTime.plusDays(days);
     }
@@ -63,12 +63,12 @@ public class Reservation {
         this.car = car;
     }
 
-    public LocalDateTime getStarTime() {
-        return starTime;
+    public LocalDateTime getStartTime() {
+        return startTime;
     }
 
-    public void setStarTime(LocalDateTime starTime) {
-        this.starTime = starTime;
+    public void setStartTime(LocalDateTime startTime) {
+        this.startTime = startTime;
     }
 
     public int getDays() {
