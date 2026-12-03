@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.mkowalik.rentcar.util.exceptions.IllegalTimeException;
 import com.mkowalik.rentcar.util.exceptions.NoCarAvailableException;
 import com.mkowalik.rentcar.util.exceptions.ObjectNotFoundException;
 
@@ -21,4 +22,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail notFound(NoCarAvailableException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(409), e.getMessage());
     }
+
+    @ExceptionHandler(IllegalTimeException.class)
+    ProblemDetail badRequest(IllegalTimeException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(400), e.getMessage());
+}
 }

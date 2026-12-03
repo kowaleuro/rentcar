@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalDateTime;
 
 import com.mkowalik.rentcar.dto.ReservationResponse;
+import com.mkowalik.rentcar.util.exceptions.IllegalTimeException;
 import com.mkowalik.rentcar.util.exceptions.NoCarAvailableException;
 import com.mkowalik.rentcar.util.exceptions.ObjectNotFoundException;
 
@@ -133,7 +134,7 @@ class RentalServiceTest {
         ReservationRequest request = new ReservationRequest(1L, CarType.SEDAN, sDateTime, 3);
         
         assertThatThrownBy(() -> rentalService.reserve(request))
-            .isInstanceOf(IllegalArgumentException.class)
+            .isInstanceOf(IllegalTimeException.class)
             .hasMessage("Reservation cannot start in the past");
     }
 

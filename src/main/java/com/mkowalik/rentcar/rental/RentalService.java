@@ -19,6 +19,7 @@ import com.mkowalik.rentcar.model.Reservation;
 import com.mkowalik.rentcar.repository.CarRepository;
 import com.mkowalik.rentcar.repository.CustomerRepository;
 import com.mkowalik.rentcar.repository.ReservationRepository;
+import com.mkowalik.rentcar.util.exceptions.IllegalTimeException;
 import com.mkowalik.rentcar.util.exceptions.NoCarAvailableException;
 import com.mkowalik.rentcar.util.exceptions.ObjectNotFoundException;
 import com.mkowalik.rentcar.maper.ReservationMapper;
@@ -96,7 +97,7 @@ public class RentalService {
     private void checkIfTimeValid(LocalDateTime time){
         LocalDateTime now = LocalDateTime.now(clock);
         if (time.isBefore(now)){
-            throw new IllegalArgumentException("Reservation cannot start in the past");
+            throw new IllegalTimeException();
         }
     }
 }

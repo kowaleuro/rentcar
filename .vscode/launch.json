@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-RentcarApplication<rentcar>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.mkowalik.rentcar.RentcarApplication",
+            "projectName": "rentcar",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}
