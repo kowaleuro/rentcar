@@ -1,4 +1,4 @@
-package com.mkowalik.rentcar.maper;
+package com.mkowalik.rentcar.mapper;
 
 import com.mkowalik.rentcar.dto.ReservationResponse;
 import com.mkowalik.rentcar.model.Reservation;

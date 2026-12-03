@@ -13,6 +13,7 @@ import com.mkowalik.rentcar.dto.AvailableCarsRequest;
 import com.mkowalik.rentcar.dto.AvailableCarsResponse;
 import com.mkowalik.rentcar.dto.ReservationRequest;
 import com.mkowalik.rentcar.dto.ReservationResponse;
+import com.mkowalik.rentcar.mapper.ReservationMapper;
 import com.mkowalik.rentcar.model.Car;
 import com.mkowalik.rentcar.model.Customer;
 import com.mkowalik.rentcar.model.Reservation;
@@ -22,7 +23,6 @@ import com.mkowalik.rentcar.repository.ReservationRepository;
 import com.mkowalik.rentcar.util.exceptions.IllegalTimeException;
 import com.mkowalik.rentcar.util.exceptions.NoCarAvailableException;
 import com.mkowalik.rentcar.util.exceptions.ObjectNotFoundException;
-import com.mkowalik.rentcar.maper.ReservationMapper;
 
 @Service
 public class RentalService {
@@ -85,7 +85,7 @@ public class RentalService {
         for (Car car : cars) {
             boolean isReserved = rentalHandler.isCarReserved(
                 car,
-                request.starTime(),
+                request.startTime(),
                 request.days());
             if (!isReserved){
                 availableCars.add(car);

@@ -11,6 +11,6 @@ import jakarta.validation.constraints.Positive;
 
 public record AvailableCarsRequest(
     @NotNull CarType type,
-    @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime starTime,
+    @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startTime,
     @NotNull @Positive int days
 ) {}

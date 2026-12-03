@@ -152,7 +152,7 @@ class ReservationControllerTest {
 
         mockMvc.perform(get("/api/cars/available")
                 .param("type", "SUV")
-                .param("starTime", "2030-01-02T10:00:00")
+                .param("startTime", "2030-01-02T10:00:00")
                 .param("days", "3"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.type").value("SUV"))
